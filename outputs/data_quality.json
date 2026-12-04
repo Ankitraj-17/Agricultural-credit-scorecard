@@ -1,0 +1,14 @@
+{
+  "n_rows": 700,
+  "train_rows_80pct": 560,
+  "test_rows_20pct": 140,
+  "missing_values": {
+    "land_area": 0,
+    "rainfall_index": 0,
+    "crop_diversity": 0,
+    "repayment_history": 0,
+    "default_flag": 0
+  },
+  "default_rate": 0.1414,
+  "random_seed": 42
+}

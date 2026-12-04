@@ -1,0 +1,5 @@
+feature,q1,q3,iqr,lower_bound,upper_bound,outlier_count,outlier_pct
+land_area,2.5475,5.8425,3.295,-2.395,10.785,36,6.43
+rainfall_index,66.175,89.925,23.75,30.55,125.55,5,0.89
+crop_diversity,2.0,4.0,2.0,-1.0,7.0,0,0.0
+repayment_history,0.6322,0.86,0.2278,0.2906,1.2016,6,1.07

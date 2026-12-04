@@ -1,0 +1,23 @@
+{
+  "recommended_model": "Logistic Regression",
+  "model_file": "outputs/best_scorecard_model.joblib",
+  "holdout_metrics": [
+    {
+      "model": "Logistic Regression",
+      "roc_auc": 0.735,
+      "accuracy": 0.8643,
+      "precision": 0.6,
+      "recall": 0.15,
+      "f1": 0.24
+    },
+    {
+      "model": "Random Forest",
+      "roc_auc": 0.6942,
+      "accuracy": 0.85,
+      "precision": 0.4,
+      "recall": 0.1,
+      "f1": 0.16
+    }
+  ],
+  "recommendation": "Roll out Logistic Regression: converges to Good Fit at 60%-100% training size and outperforms Random Forest on hold-out ROC-AUC without overfitting."
+}

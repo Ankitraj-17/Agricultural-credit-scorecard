@@ -1,0 +1,5 @@
+feature,logistic_abs_coef,logistic_coef,random_forest_importance
+land_area,0.6011,-0.6011,0.3099
+repayment_history,0.5956,-0.5956,0.3193
+crop_diversity,0.5068,-0.5068,0.0977
+rainfall_index,0.5006,-0.5006,0.2731

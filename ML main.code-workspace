@@ -1,0 +1,17 @@
+{
+	"folders": [
+		{
+			"name": "ML main",
+			"path": "."
+		},
+		{
+			"name": ".vscode",
+			"path": "../sml/.vscode"
+		},
+		{
+			"name": ".venv",
+			"path": "../sml/.venv"
+		}
+	],
+	"settings": {}
+}

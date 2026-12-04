@@ -1,0 +1,214 @@
+"""Agricultural Credit Scorecard — Clean Centered Streamlit App."""
+
+import io
+from pathlib import Path
+
+import joblib
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+from agricultural_credit_scorecard import (
+    FEATURES,
+    TARGET,
+    TRAIN_FRACTIONS,
+    build_models,
+    compute_learning_curves,
+    diagnose_fit,
+    plot_single_learning_curve,
+)
+
+st.set_page_config(
+    page_title="Farm Loan Risk Predictor",
+    page_icon="🌾",
+    layout="centered",
+)
+
+PROJECT_DIR = Path(__file__).resolve().parent
+DATA_PATH = PROJECT_DIR / "data" / "farm_loans.csv"
+MODEL_PATH = PROJECT_DIR / "outputs" / "best_scorecard_model.joblib"
+
+
+@st.cache_data
+def load_data() -> pd.DataFrame:
+    return pd.read_csv(DATA_PATH)
+
+
+@st.cache_data
+def get_learning_curves(scoring: str):
+    df = load_data()
+    X, y = df[FEATURES], df[TARGET]
+    models = build_models(random_state=42)
+    return {
+        name: compute_learning_curves(
+            model, X, y, train_fractions=TRAIN_FRACTIONS, cv_splits=5, scoring=scoring
+        )
+        for name, model in models.items()
+    }
+
+
+@st.cache_resource
+def get_scorecard_model():
+    if MODEL_PATH.exists():
+        return joblib.load(MODEL_PATH)
+    df = load_data()
+    model = build_models(random_state=42)["Logistic Regression"]
+    model.fit(df[FEATURES], df[TARGET])
+    return model
+
+
+def main() -> None:
+    st.title("Farm Loan Risk Predictor")
+    st.write(
+        "Estimate whether a farm loan is low risk or high risk before approval, "
+        "and explore model learning curves."
+    )
+
+    # --- 1. Main Prediction Form Card (matches reference UI) ---
+    with st.form("loan_details_form", border=True):
+        st.subheader("Farm loan details")
+        st.caption("The starting values are a fictional example. Edit them to try another farm loan.")
+
+        col1, col2 = st.columns(2)
+        with col1:
+            land_area = st.number_input(
+                "Land area (acres)",
+                min_value=0.5,
+                max_value=25.0,
+                value=3.5,
+                step=0.5,
+            )
+            crop_diversity = st.number_input(
+                "Crop diversity (number of crops)",
+                min_value=1,
+                max_value=6,
+                value=2,
+                step=1,
+            )
+        with col2:
+            rainfall_index = st.number_input(
+                "Rainfall index (20–120)",
+                min_value=20.0,
+                max_value=120.0,
+                value=75.0,
+                step=1.0,
+            )
+            repayment_history = st.number_input(
+                "Repayment history (0.10–1.00)",
+                min_value=0.10,
+                max_value=1.00,
+                value=0.80,
+                step=0.05,
+            )
+
+        submitted = st.form_submit_button("Predict loan risk", type="primary")
+
+    model = get_scorecard_model()
+    sample = pd.DataFrame(
+        [
+            {
+                "land_area": land_area,
+                "rainfall_index": rainfall_index,
+                "crop_diversity": crop_diversity,
+                "repayment_history": repayment_history,
+            }
+        ]
+    )
+    prob_default = float(model.predict_proba(sample)[0, 1])
+    pred_flag = int(model.predict(sample)[0])
+
+    st.subheader("Predicted risk")
+    if pred_flag == 1:
+        st.error(f"High Risk — {prob_default:.1%} chance of default (Manual review recommended)")
+    else:
+        st.info(f"Low Risk — {prob_default:.1%} chance of default (Safe to approve)")
+
+    # --- 2. Case Study 152: Learning Curve Explorer ---
+    st.write("")
+    with st.container(border=True):
+        st.subheader("Learning Curve Explorer")
+        st.caption(
+            "Adjust the training fraction to see whether Logistic Regression or Random Forest "
+            "is underfitting, overfitting, or a good fit."
+        )
+
+        c1, c2 = st.columns([2, 1])
+        with c1:
+            train_fraction = st.slider(
+                "Training fraction",
+                min_value=0.2,
+                max_value=1.0,
+                value=0.6,
+                step=0.2,
+            )
+        with c2:
+            scoring_metric = st.selectbox(
+                "Metric",
+                options=["roc_auc", "accuracy", "f1"],
+                index=0,
+                format_func=lambda m: {"roc_auc": "ROC-AUC", "accuracy": "Accuracy", "f1": "F1 Score"}[m],
+            )
+
+        curves = get_learning_curves(scoring_metric)
+        frac_idx = int(np.argmin(np.abs(TRAIN_FRACTIONS - train_fraction)))
+        ylabel = {"roc_auc": "ROC-AUC", "accuracy": "Accuracy", "f1": "F1 Score"}[scoring_metric]
+
+        plt.style.use("dark_background")
+        fig, axes = plt.subplots(1, 2, figsize=(10, 4.0), sharey=True)
+        fig.patch.set_facecolor("#0E1117")
+        for ax, (model_name, curve_data) in zip(axes, curves.items()):
+            ax.set_facecolor("#0E1117")
+            plot_single_learning_curve(
+                ax,
+                curve_data,
+                title=model_name,
+                ylabel=ylabel,
+                highlight_idx=frac_idx,
+            )
+            ax.spines["top"].set_visible(False)
+            ax.spines["right"].set_visible(False)
+        fig.tight_layout()
+        st.pyplot(fig)
+        plt.close(fig)
+
+        d1, d2 = st.columns(2)
+        for col, model_name in zip([d1, d2], ["Logistic Regression", "Random Forest"]):
+            curve = curves[model_name]
+            tr_mean = float(curve["train_mean"][frac_idx])
+            va_mean = float(curve["val_mean"][frac_idx])
+            low_thresh = 0.20 if scoring_metric == "f1" else 0.72
+            diagnosis, justification = diagnose_fit(tr_mean, va_mean, low_score_threshold=low_thresh)
+            with col:
+                st.markdown(f"**{model_name}** (`Train {tr_mean:.3f}` | `Val {va_mean:.3f}`)")
+                st.write(f"**Diagnosis:** **{diagnosis}** — {justification}")
+
+    # --- 3. Optional Extras (Rollout Summary & Batch Scoring) ---
+    with st.expander("Batch CSV scoring & rollout summary"):
+        st.markdown(
+            "**Rollout Recommendation:** Use **Logistic Regression** (simpler regularized model). "
+            "It reaches a **Good Fit** once ~336+ loans (60%+) are available, while Random Forest overfits. "
+            "Additional data that would help most: **crop yield/weather shocks**, **irrigation/soil quality**, and **debt-to-income ratio**."
+        )
+        batch_file = st.file_uploader("Upload CSV of farm loans to score", type=["csv"])
+        if batch_file is not None:
+            batch_df = pd.read_csv(batch_file)
+            missing = [c for c in FEATURES if c not in batch_df.columns]
+            if missing:
+                st.error(f"Missing columns: {missing}")
+            else:
+                probs = model.predict_proba(batch_df[FEATURES])[:, 1]
+                out_df = batch_df.copy()
+                out_df["default_probability"] = np.round(probs, 4)
+                out_df["predicted_risk"] = np.where(probs >= 0.5, "High Risk", "Low Risk")
+                st.dataframe(out_df.head(50), width="stretch")
+                st.download_button(
+                    "Download scored CSV",
+                    data=out_df.to_csv(index=False).encode("utf-8"),
+                    file_name="scored_farm_loans.csv",
+                    mime="text/csv",
+                )
+
+
+if __name__ == "__main__":
+    main()
