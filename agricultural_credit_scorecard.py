@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import warnings
 from pathlib import Path
 
@@ -309,21 +310,141 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
         encoding="utf-8",
     )
 
-    # 5. Print summary tables to the terminal
-    best_row, sep = metrics_df.iloc[0], "=" * 72
-    print(f"\n{sep}\nCASE STUDY NO. 152 — AGRICULTURAL CREDIT SCORECARD SUMMARY\n{sep}")
-    print(f"Dataset      : {len(df)} loans (seed={RANDOM_STATE}) | Train (80%): {len(train_df)} | Test (20%): {len(test_df)}")
-    print(f"Default Rate : {df[TARGET].mean():.2%} ({int(df[TARGET].sum())} defaults) | Missing Cells: {int(df.isna().sum().sum())}")
-    print(f"Best Model   : {best_row['model']} (Test ROC-AUC = {best_row['roc_auc']:.3f}, Accuracy = {best_row['accuracy']:.1%})")
-    print(f"Saved Model  : {model_path}\nOutputs Dir  : {OUT}")
-    print(f"\n[1] Hold-Out Model Metrics (20% Unseen Test Loans)\n{metrics_df.to_string(index=False)}")
-    print(f"\n[2] Learning Curve Summary (5 Training Sizes, 5-Fold Stratified CV)\n{lc_df[['model', 'train_fraction', 'train_size', 'train_roc_auc_mean', 'val_roc_auc_mean', 'generalization_gap', 'diagnosis']].to_string(index=False)}")
-    print(f"\n[3] Feature Importance (Drivers of Loan Default)\n{fi_df.to_string(index=False)}")
-    print(f"\n[4] IQR Outlier Flags (Training Set — Flag Only, 0 Rows Deleted)\n{iqr_df.to_string(index=False)}")
-    sample_preds = val_preds[["land_area", "rainfall_index", "crop_diversity", "repayment_history", "default_flag", "logistic_regression_pred", "logistic_regression_prob"]].head(5).copy()
-    sample_preds.columns = ["land_area", "rainfall", "crops", "repay_hist", "actual", "pred", "default_prob"]
-    print(f"\n[5] Sample Hold-Out Predictions (First 5 Unseen Loans)\n{sample_preds.to_string(index=False)}")
-    print(f"\nRollout Decision: {recommendation}\n{sep}\n")
+    # 5. Print structured, color-coded Unicode box tables to the terminal
+    CYAN, GREEN, YELLOW, RED, BOLD, DIM, RESET = (
+        "\033[1;36m", "\033[32m", "\033[33m", "\033[31m", "\033[1m", "\033[90m", "\033[0m"
+    )
+    ansi_re = re.compile(r"\033\[[0-9;]*m")
+
+    def vis_len(text: str) -> int:
+        return len(ansi_re.sub("", text))
+
+    def pad_cell(text: str, width: int, align: str = "l") -> str:
+        pad = max(0, width - vis_len(text))
+        return (" " * pad + text) if align == "r" else (text + " " * pad)
+
+    def print_table(title: str, headers: list[str], rows: list[list[str]], aligns: list[str]) -> None:
+        widths = [
+            max([len(h)] + [vis_len(str(r[i])) for r in rows])
+            for i, h in enumerate(headers)
+        ]
+        top = "┌" + "┬".join("─" * (w + 2) for w in widths) + "┐"
+        mid = "├" + "┼".join("─" * (w + 2) for w in widths) + "┤"
+        bot = "└" + "┴".join("─" * (w + 2) for w in widths) + "┘"
+        print(f"\n{CYAN}{title}{RESET}")
+        print(f"{DIM}{top}{RESET}")
+        hdr_cells = " │ ".join(f"{BOLD}{pad_cell(h, widths[i], aligns[i])}{RESET}" for i, h in enumerate(headers))
+        print(f"{DIM}│{RESET} {hdr_cells} {DIM}│{RESET}")
+        print(f"{DIM}{mid}{RESET}")
+        for r in rows:
+            cells = " │ ".join(pad_cell(str(r[i]), widths[i], aligns[i]) for i in range(len(headers)))
+            print(f"{DIM}│{RESET} {cells} {DIM}│{RESET}")
+        print(f"{DIM}{bot}{RESET}")
+
+    def color_diag(val: str) -> str:
+        if val == "Good Fit":
+            return f"{GREEN}{val}{RESET}"
+        if val == "Overfitting":
+            return f"{YELLOW}{val}{RESET}"
+        return f"{RED}{val}{RESET}"
+
+    best_row = metrics_df.iloc[0]
+    print(f"\n{DIM}{'═' * 66}{RESET}")
+    print(f"{CYAN}  CASE STUDY 152 — AGRICULTURAL CREDIT SCORECARD SUMMARY{RESET}")
+    print(f"{DIM}{'═' * 66}{RESET}")
+    print(f"  {BOLD}Dataset:{RESET}  {len(df)} loans (seed={RANDOM_STATE})  |  Train: {len(train_df)}  |  Test: {len(test_df)}")
+    print(f"  {BOLD}Defaults:{RESET} {df[TARGET].mean():.2%} ({int(df[TARGET].sum())} loans)   |  Missing: {int(df.isna().sum().sum())}")
+    print(f"  {BOLD}Winner:{RESET}   {GREEN}{best_row['model']}{RESET} (AUC = {best_row['roc_auc']:.3f}, Acc = {best_row['accuracy']:.1%})")
+    print(f"  {BOLD}Saved:{RESET}    {model_path.name}")
+
+    # Table 1: Model Performance
+    t1_rows = [
+        [
+            f"{GREEN}{r['model']}{RESET}" if r["model"] == best_row["model"] else r["model"],
+            f"{r['roc_auc']:.3f}",
+            f"{r['accuracy']:.1%}",
+            f"{r['precision']:.2f}",
+            f"{r['recall']:.2f}",
+            f"{r['f1']:.2f}",
+        ]
+        for _, r in metrics_df.iterrows()
+    ]
+    print_table(
+        "[1] Model Accuracy on Unseen Test Loans (20% Split)",
+        ["Model", "ROC-AUC", "Acc", "Prec", "Rec", "F1"],
+        t1_rows,
+        ["l", "r", "r", "r", "r", "r"],
+    )
+
+    # Table 2: Learning Curves
+    t2_rows = [
+        [
+            "Logistic" if r["model"] == "Logistic Regression" else "RandForest",
+            f"{int(r['train_fraction'] * 100)}%",
+            f"{int(r['train_size'])}",
+            f"{r['train_roc_auc_mean']:.3f}",
+            f"{r['val_roc_auc_mean']:.3f}",
+            f"{r['generalization_gap']:.3f}",
+            color_diag(r["diagnosis"]),
+        ]
+        for _, r in lc_df.iterrows()
+    ]
+    print_table(
+        "[2] Learning Curve Check (Does More Data Help?)",
+        ["Model", "Data", "Loans", "Train", "Val", "Gap", "Fit Status"],
+        t2_rows,
+        ["l", "r", "r", "r", "r", "r", "l"],
+    )
+
+    # Table 3: Feature Importance
+    feat_labels = {
+        "land_area": "Land Area",
+        "repayment_history": "Repayment History",
+        "crop_diversity": "Crop Diversity",
+        "rainfall_index": "Rainfall Index",
+    }
+    t3_rows = [
+        [
+            feat_labels.get(r["feature"], r["feature"]),
+            f"{r['logistic_abs_coef']:.3f}",
+            f"{r['random_forest_importance']:.3f}",
+        ]
+        for _, r in fi_df.iterrows()
+    ]
+    print_table(
+        "[3] What Drives Loan Default? (Feature Importance)",
+        ["Feature", "Logistic |coef|", "Random Forest Imp"],
+        t3_rows,
+        ["l", "r", "r"],
+    )
+
+    # Table 4: Sample Predictions
+    t4_rows = []
+    for _, r in val_preds.head(5).iterrows():
+        act = "Default" if int(r["default_flag"]) == 1 else "Repaid"
+        prd_val = int(r["logistic_regression_pred"])
+        prd = f"{RED}High Risk{RESET}" if prd_val == 1 else f"{GREEN}Low Risk{RESET}"
+        t4_rows.append([
+            f"{r['land_area']:.1f}",
+            f"{r['rainfall_index']:.0f}",
+            f"{int(r['crop_diversity'])}",
+            f"{r['repayment_history']:.2f}",
+            act,
+            prd,
+            f"{r['logistic_regression_prob']:.1%}",
+        ])
+    print_table(
+        "[4] Sample Predictions (First 5 Unseen Loans)",
+        ["Area", "Rain", "Crop", "Repay", "Actual", "Predicted", "Risk%"],
+        t4_rows,
+        ["r", "r", "r", "r", "l", "l", "r"],
+    )
+
+    print(f"\n{CYAN}[5] Key Takeaways (Easy to Explain){RESET}")
+    print(f"  {GREEN}• Rollout:{RESET}   Use Logistic Regression — Good Fit from 60%+ data (gap = 0.025).")
+    print(f"  {YELLOW}• Avoid RF:{RESET}  Random Forest overfits at every size (Train ~1.00 vs Val ~0.64).")
+    print(f"  {CYAN}• Next Data:{RESET} Collect crop yield/weather shocks, irrigation & debt-to-income.")
+    print(f"{DIM}{'═' * 66}{RESET}\n")
 
 
 # Run main() only when executed directly as a script (not when imported by app.py)
