@@ -58,6 +58,16 @@ def get_scorecard_model():
     return model
 
 
+def prepare_scoring_features(df_in: pd.DataFrame) -> pd.DataFrame:
+    """Clip extreme inputs to the training distribution so linear extrapolation cannot distort risk."""
+    clipped = df_in[FEATURES].copy()
+    clipped["land_area"] = clipped["land_area"].clip(0.5, 15.0)
+    clipped["rainfall_index"] = clipped["rainfall_index"].clip(20.0, 120.0)
+    clipped["crop_diversity"] = clipped["crop_diversity"].clip(1, 6)
+    clipped["repayment_history"] = clipped["repayment_history"].clip(0.10, 1.00)
+    return clipped
+
+
 def main() -> None:
     st.title("Farm Loan Risk Predictor")
     st.write(
@@ -115,8 +125,9 @@ def main() -> None:
             }
         ]
     )
-    prob_default = float(model.predict_proba(sample)[0, 1])
-    pred_flag = int(model.predict(sample)[0])
+    scored_input = prepare_scoring_features(sample)
+    prob_default = float(model.predict_proba(scored_input)[0, 1])
+    pred_flag = int(model.predict(scored_input)[0])
 
     st.subheader("Predicted risk")
     if pred_flag == 1:
@@ -197,7 +208,7 @@ def main() -> None:
             if missing:
                 st.error(f"Missing columns: {missing}")
             else:
-                probs = model.predict_proba(batch_df[FEATURES])[:, 1]
+                probs = model.predict_proba(prepare_scoring_features(batch_df))[:, 1]
                 out_df = batch_df.copy()
                 out_df["default_probability"] = np.round(probs, 4)
                 out_df["predicted_risk"] = np.where(probs >= 0.5, "High Risk", "Low Risk")
