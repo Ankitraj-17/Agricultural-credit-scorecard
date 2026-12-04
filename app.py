@@ -74,29 +74,29 @@ def main() -> None:
         with col1:
             land_area = st.number_input(
                 "Land area (acres)",
-                min_value=0.5,
-                max_value=25.0,
+                min_value=0.1,
+                max_value=10000.0,
                 value=3.5,
                 step=0.5,
             )
             crop_diversity = st.number_input(
                 "Crop diversity (number of crops)",
                 min_value=1,
-                max_value=6,
+                max_value=50,
                 value=2,
                 step=1,
             )
         with col2:
             rainfall_index = st.number_input(
-                "Rainfall index (20–120)",
-                min_value=20.0,
-                max_value=120.0,
+                "Rainfall index (0–500)",
+                min_value=0.0,
+                max_value=500.0,
                 value=75.0,
                 step=1.0,
             )
             repayment_history = st.number_input(
-                "Repayment history (0.10–1.00)",
-                min_value=0.10,
+                "Repayment history (0.00–1.00)",
+                min_value=0.00,
                 max_value=1.00,
                 value=0.80,
                 step=0.05,
