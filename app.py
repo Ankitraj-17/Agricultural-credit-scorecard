@@ -69,74 +69,13 @@ def prepare_scoring_features(df_in: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    st.title("Farm Loan Risk Predictor")
+    st.title("Learning Curve Explorer — Agricultural Credit Scorecard")
     st.write(
-        "Estimate whether a farm loan is low risk or high risk before approval, "
-        "and explore model learning curves."
+        "Compare Logistic Regression vs. Random Forest across 5 training sizes to see whether "
+        "the rural bank needs more data or a simpler model."
     )
 
-    # --- 1. Main Prediction Form Card (matches reference UI) ---
-    with st.form("loan_details_form", border=True):
-        st.subheader("Farm loan details")
-        st.caption("The starting values are a fictional example. Edit them to try another farm loan.")
-
-        col1, col2 = st.columns(2)
-        with col1:
-            land_area = st.number_input(
-                "Land area (acres)",
-                min_value=0.1,
-                max_value=10000.0,
-                value=3.5,
-                step=0.5,
-            )
-            crop_diversity = st.number_input(
-                "Crop diversity (number of crops)",
-                min_value=1,
-                max_value=50,
-                value=2,
-                step=1,
-            )
-        with col2:
-            rainfall_index = st.number_input(
-                "Rainfall index (0–500)",
-                min_value=0.0,
-                max_value=500.0,
-                value=75.0,
-                step=1.0,
-            )
-            repayment_history = st.number_input(
-                "Repayment history (0.00–1.00)",
-                min_value=0.00,
-                max_value=1.00,
-                value=0.80,
-                step=0.05,
-            )
-
-        submitted = st.form_submit_button("Predict loan risk", type="primary")
-
-    model = get_scorecard_model()
-    sample = pd.DataFrame(
-        [
-            {
-                "land_area": land_area,
-                "rainfall_index": rainfall_index,
-                "crop_diversity": crop_diversity,
-                "repayment_history": repayment_history,
-            }
-        ]
-    )
-    scored_input = prepare_scoring_features(sample)
-    prob_default = float(model.predict_proba(scored_input)[0, 1])
-    pred_flag = int(model.predict(scored_input)[0])
-
-    st.subheader("Predicted risk")
-    if pred_flag == 1:
-        st.error(f"High Risk — {prob_default:.1%} chance of default (Manual review recommended)")
-    else:
-        st.info(f"Low Risk — {prob_default:.1%} chance of default (Safe to approve)")
-
-    # --- 2. Case Study 152: Learning Curve Explorer ---
-    st.write("")
+    # --- 1. Case Study 152: Learning Curve Explorer (Front & Center) ---
     with st.container(border=True):
         st.subheader("Learning Curve Explorer")
         st.caption(
@@ -193,6 +132,72 @@ def main() -> None:
             with col:
                 st.markdown(f"**{model_name}** (`Train {tr_mean:.3f}` | `Val {va_mean:.3f}`)")
                 st.write(f"**Diagnosis:** **{diagnosis}** — {justification}")
+
+        st.info(
+            "**Rollout Decision:** Roll out **Logistic Regression** (reaches Good Fit at 60%+ data with a 0.025 gap). "
+            "**Next Data to Collect:** Multi-season crop yield & weather shocks, irrigation/soil quality, and debt-to-income."
+        )
+
+    # --- 2. Farm Loan Risk Predictor ---
+    st.write("")
+    with st.form("loan_details_form", border=True):
+        st.subheader("Farm loan risk predictor")
+        st.caption("The starting values are a fictional example. Edit them to try another farm loan.")
+
+        col1, col2 = st.columns(2)
+        with col1:
+            land_area = st.number_input(
+                "Land area (acres)",
+                min_value=0.1,
+                max_value=10000.0,
+                value=3.5,
+                step=0.5,
+            )
+            crop_diversity = st.number_input(
+                "Crop diversity (number of crops)",
+                min_value=1,
+                max_value=50,
+                value=2,
+                step=1,
+            )
+        with col2:
+            rainfall_index = st.number_input(
+                "Rainfall index (0–500)",
+                min_value=0.0,
+                max_value=500.0,
+                value=75.0,
+                step=1.0,
+            )
+            repayment_history = st.number_input(
+                "Repayment history (0.00–1.00)",
+                min_value=0.00,
+                max_value=1.00,
+                value=0.80,
+                step=0.05,
+            )
+
+        submitted = st.form_submit_button("Predict loan risk", type="primary")
+
+    model = get_scorecard_model()
+    sample = pd.DataFrame(
+        [
+            {
+                "land_area": land_area,
+                "rainfall_index": rainfall_index,
+                "crop_diversity": crop_diversity,
+                "repayment_history": repayment_history,
+            }
+        ]
+    )
+    scored_input = prepare_scoring_features(sample)
+    prob_default = float(model.predict_proba(scored_input)[0, 1])
+    pred_flag = int(model.predict(scored_input)[0])
+
+    st.subheader("Predicted risk")
+    if pred_flag == 1:
+        st.error(f"High Risk — {prob_default:.1%} chance of default (Manual review recommended)")
+    else:
+        st.info(f"Low Risk — {prob_default:.1%} chance of default (Safe to approve)")
 
     # --- 3. Optional Extras (Rollout Summary & Batch Scoring) ---
     with st.expander("Batch CSV scoring & rollout summary"):
