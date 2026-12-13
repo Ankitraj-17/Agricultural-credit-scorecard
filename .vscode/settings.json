@@ -2,8 +2,9 @@
   "code-runner.runInTerminal": true,
   "code-runner.clearPreviousOutput": true,
   "code-runner.saveFileBeforeRun": true,
+  "code-runner.showExecutionMessage": false,
   "code-runner.executorMap": {
-    "python": "cd \"$workspaceRoot\" && source .venv/bin/activate && if [ \"$fileName\" = \"app.py\" ]; then streamlit run $fullFileName; else python -u $fullFileName; fi"
+    "python": ".venv/bin/python -u"
   },
   "python.terminal.executeInFileDir": false,
   "python.terminal.activateEnvironment": true,
