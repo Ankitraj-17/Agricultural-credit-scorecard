@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from agricultural_credit_scorecard import (
+from main.agricultural_credit_scorecard import (
     FEATURES,
     TARGET,
     TRAIN_FRACTIONS,

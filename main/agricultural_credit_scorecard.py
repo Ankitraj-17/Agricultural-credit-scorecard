@@ -21,10 +21,10 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 # Project directory paths and reproducibility seed
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = ROOT / "outputs"
-CHARTS = OUT / "charts"
+CHARTS = OUT / "charts" 
 RANDOM_STATE = 42  # Fixed seed so splits and random models produce identical results every run
 
 # Input features (4 numeric) and target variable to predict
