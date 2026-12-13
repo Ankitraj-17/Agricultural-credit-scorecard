@@ -28,6 +28,7 @@ st.set_page_config(
 
 PROJECT_DIR = Path(__file__).resolve().parent
 DATA_PATH = PROJECT_DIR / "data" / "farm_loans.csv"
+TRAIN_PATH = PROJECT_DIR / "data" / "train.csv"
 MODEL_PATH = PROJECT_DIR / "outputs" / "best_scorecard_model.joblib"
 LC_CSV_PATH = PROJECT_DIR / "outputs" / "learning_curve_all_metrics.csv"
 CHARTS_DIR = PROJECT_DIR / "outputs" / "charts"
@@ -58,12 +59,12 @@ def get_learning_curves(scoring: str):
                 }
             return curves
 
-    df = load_data()
-    X, y = df[FEATURES], df[TARGET]
+    train_df = pd.read_csv(TRAIN_PATH) if TRAIN_PATH.exists() else load_data()
+    X_train, y_train = train_df[FEATURES], train_df[TARGET]
     models = build_models(random_state=42)
     return {
         name: compute_learning_curves(
-            model, X, y, train_fractions=TRAIN_FRACTIONS, cv_splits=5, scoring=scoring
+            model, X_train, y_train, train_fractions=TRAIN_FRACTIONS, cv_splits=5, scoring=scoring
         )
         for name, model in models.items()
     }
@@ -77,16 +78,6 @@ def get_scorecard_model():
     model = build_models(random_state=42)["Logistic Regression"]
     model.fit(df[FEATURES], df[TARGET])
     return model
-
-
-def prepare_scoring_features(df_in: pd.DataFrame) -> pd.DataFrame:
-    """Clip extreme inputs to the training distribution so linear extrapolation cannot distort risk."""
-    clipped = df_in[FEATURES].copy()
-    clipped["land_area"] = clipped["land_area"].clip(0.5, 15.0)
-    clipped["rainfall_index"] = clipped["rainfall_index"].clip(20.0, 120.0)
-    clipped["crop_diversity"] = clipped["crop_diversity"].clip(1, 6)
-    clipped["repayment_history"] = clipped["repayment_history"].clip(0.10, 1.00)
-    return clipped
 
 
 def main() -> None:
@@ -175,35 +166,38 @@ def main() -> None:
     st.write("")
     with st.form("loan_details_form", border=True):
         st.subheader("Farm loan risk predictor")
-        st.caption("The starting values are a fictional example. Edit them to try another farm loan.")
+        st.caption(
+            "Input ranges match the synthetic dataset (0.5–25 acres, 20–120 rainfall, 1–6 crops, 0.10–1.00 repayment). "
+            "Academic prototype only."
+        )
 
         col1, col2 = st.columns(2)
         with col1:
             land_area = st.number_input(
-                "Land area (acres)",
-                min_value=0.1,
-                max_value=10000.0,
+                "Land area (acres, 0.5–25.0)",
+                min_value=0.5,
+                max_value=25.0,
                 value=3.5,
                 step=0.5,
             )
             crop_diversity = st.number_input(
-                "Crop diversity (number of crops)",
+                "Crop diversity (1–6 crops)",
                 min_value=1,
-                max_value=50,
+                max_value=6,
                 value=2,
                 step=1,
             )
         with col2:
             rainfall_index = st.number_input(
-                "Rainfall index (0–500)",
-                min_value=0.0,
-                max_value=500.0,
+                "Rainfall index (20–120)",
+                min_value=20.0,
+                max_value=120.0,
                 value=75.0,
                 step=1.0,
             )
             repayment_history = st.number_input(
-                "Repayment history (0.00–1.00)",
-                min_value=0.00,
+                "Repayment history (0.10–1.00)",
+                min_value=0.10,
                 max_value=1.00,
                 value=0.80,
                 step=0.05,
@@ -212,25 +206,25 @@ def main() -> None:
         submitted = st.form_submit_button("Predict loan risk", type="primary")
 
     model = get_scorecard_model()
-    sample = pd.DataFrame(
-        [
-            {
-                "land_area": land_area,
-                "rainfall_index": rainfall_index,
-                "crop_diversity": crop_diversity,
-                "repayment_history": repayment_history,
-            }
-        ]
-    )
-    scored_input = prepare_scoring_features(sample)
-    prob_default = float(model.predict_proba(scored_input)[0, 1])
-    pred_flag = int(model.predict(scored_input)[0])
+    if submitted:
+        sample = pd.DataFrame(
+            [
+                {
+                    "land_area": land_area,
+                    "rainfall_index": rainfall_index,
+                    "crop_diversity": crop_diversity,
+                    "repayment_history": repayment_history,
+                }
+            ]
+        )
+        prob_default = float(model.predict_proba(sample)[0, 1])
+        pred_flag = int(model.predict(sample)[0])
 
-    st.subheader("Predicted risk")
-    if pred_flag == 1:
-        st.error(f"High Risk — {prob_default:.1%} chance of default (Manual review recommended)")
-    else:
-        st.info(f"Low Risk — {prob_default:.1%} chance of default (Safe to approve)")
+        st.subheader("Predicted risk")
+        if pred_flag == 1:
+            st.error(f"High Risk — {prob_default:.1%} chance of default (Manual review recommended)")
+        else:
+            st.info(f"Predicted Low Risk — Further Review Recommended ({prob_default:.1%} chance of default)")
 
     # --- 3. Saved Evaluation Charts (outputs/charts) ---
     st.write("")
@@ -271,10 +265,10 @@ def main() -> None:
             if missing:
                 st.error(f"Missing columns: {missing}")
             else:
-                probs = model.predict_proba(prepare_scoring_features(batch_df))[:, 1]
+                probs = model.predict_proba(batch_df[FEATURES])[:, 1]
                 out_df = batch_df.copy()
                 out_df["default_probability"] = np.round(probs, 4)
-                out_df["predicted_risk"] = np.where(probs >= 0.5, "High Risk", "Low Risk")
+                out_df["predicted_risk"] = np.where(probs >= 0.5, "High Risk", "Predicted Low Risk — Further Review Recommended")
                 st.dataframe(out_df.head(50), width="stretch")
                 st.download_button(
                     "Download scored CSV",

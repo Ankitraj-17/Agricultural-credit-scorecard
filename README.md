@@ -59,6 +59,16 @@ This project:
 │   ├── farm_loans.csv                       # Reproducible 700-row synthetic dataset (seed=42)
 │   ├── train.csv                            # Stratified 80% training split (560 loans)
 │   └── test.csv                             # Stratified 20% hold-out split (140 loans)
+├── doc/
+│   ├── Case_Study_152_Rollout_Report.pdf    # Formatted 15-page rollout report
+│   ├── Farm_Loan_Credit_Scorecard_PPT.pdf   # 5-slide presentation deck
+│   ├── Main_Project_Report_Case_Study_152.pdf # Formal 13-chapter main report
+│   └── rollout_report.md                    # Executive half-page rollout decision report
+├── main/
+│   ├── __init__.py
+│   ├── agricultural_credit_scorecard.py     # Core ML pipeline, learning curves & chart generation
+│   ├── learning_curve_study.ipynb           # Interactive Jupyter Notebook study (executed with outputs)
+│   └── predict_default.py                   # CLI inference script for single loans
 ├── outputs/
 │   ├── charts/
 │   │   ├── 01_logistic_learning_curve.png
@@ -70,18 +80,14 @@ This project:
 │   ├── data_quality.json                    # Missingness & distribution checks
 │   ├── feature_importance.csv               # Normalized feature importance comparison
 │   ├── iqr_outlier_flags.csv                # IQR outlier summary
-│   ├── learning_curve_results.csv           # 5-size CV learning curve scores
+│   ├── learning_curve_all_metrics.csv       # Precomputed 5-size CV curves (ROC-AUC, Accuracy, F1)
+│   ├── learning_curve_results.csv           # 5-size CV learning curve scores (ROC-AUC)
 │   ├── model_metrics.csv                    # Hold-out test metrics
 │   ├── run_summary.json                     # End-to-end pipeline metadata
 │   ├── train_sample_20_rows.csv
 │   └── validation_predictions.csv
-├── agricultural_credit_scorecard.py         # Core ML pipeline, learning curves & chart generation
 ├── app.py                                   # Streamlit web application
-├── predict_default.py                       # CLI inference script for single loans
-├── learning_curve_study.ipynb               # Interactive Jupyter Notebook study
-├── rollout_report.md                        # Executive half-page rollout decision report
-├── Case_Study_152_Rollout_Report.pdf        # Formatted PDF rollout report
-├── requirements.txt                         # Python dependencies
+├── requirements.txt                         # Pinned Python dependencies
 └── README.md
 ```
 
@@ -99,9 +105,9 @@ pip install -r requirements.txt
 ```
 
 ### 2. Run the ML Pipeline
-Generates/loads `data/farm_loans.csv`, trains both models, computes 5-size learning curves, and saves charts, metrics, and the `.joblib` model to `outputs/`:
+Generates/loads `data/farm_loans.csv`, splits 80/20 stratified, computes 5-size learning curves on the 560 training rows, evaluates on the 140 unseen test rows, and saves charts, metrics, and the `.joblib` model to `outputs/`:
 ```bash
-python agricultural_credit_scorecard.py
+python main/agricultural_credit_scorecard.py
 ```
 
 ### 3. Launch the Streamlit App
@@ -111,11 +117,11 @@ streamlit run app.py
 
 ### 4. Score a Loan via CLI
 ```bash
-python predict_default.py --land-area 3.5 --rainfall-index 75.0 --crop-diversity 2 --repayment-history 0.80
+python main/predict_default.py --land-area 3.5 --rainfall-index 75.0 --crop-diversity 2 --repayment-history 0.80
 ```
 
 ### 5. Explore the Jupyter Notebook
-Open `learning_curve_study.ipynb` in Jupyter or VS Code to walk through the step-by-step analysis.
+Open `main/learning_curve_study.ipynb` in Jupyter or VS Code to walk through the step-by-step analysis.
 
 ---
 
@@ -123,8 +129,8 @@ Open `learning_curve_study.ipynb` in Jupyter or VS Code to walk through the step
 
 | Deliverable | File |
 | :--- | :--- |
-| **Jupyter Notebook** (Learning curve study) | [`learning_curve_study.ipynb`](learning_curve_study.ipynb) |
+| **Jupyter Notebook** (Learning curve study) | [`main/learning_curve_study.ipynb`](main/learning_curve_study.ipynb) |
 | **Streamlit App** (Curve explorer & risk predictor) | [`app.py`](app.py) |
 | **Model File** (Saved scorecard model) | [`outputs/best_scorecard_model.joblib`](outputs/best_scorecard_model.joblib) |
 | **Dataset** (Synthetic CSV with `seed=42`) | [`data/farm_loans.csv`](data/farm_loans.csv) |
-| **Short Report** (Rollout decision) | [`rollout_report.md`](rollout_report.md) / [`Case_Study_152_Rollout_Report.pdf`](Case_Study_152_Rollout_Report.pdf) |
+| **Short Report** (Rollout decision) | [`doc/rollout_report.md`](doc/rollout_report.md) / [`doc/Case_Study_152_Rollout_Report.pdf`](doc/Case_Study_152_Rollout_Report.pdf) |

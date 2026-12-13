@@ -218,16 +218,16 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     iqr_df = pd.DataFrame(iqr_rows)
     iqr_df.to_csv(OUT / "iqr_outlier_flags.csv", index=False)
 
-    # 2. Compute and plot 5-size learning curves for Logistic Regression vs. Random Forest
-    X, y = df[FEATURES], df[TARGET]
+    # 2. Compute and plot 5-size learning curves on the 560 training rows only (keep 140 test rows untouched)
+    X_train_lc, y_train_lc = train_df[FEATURES], train_df[TARGET]
     models = build_models()
     lc_rows = []
     fig_cmp, axes_cmp = plt.subplots(1, 2, figsize=(13, 5), sharey=True)
     chart_names = {"Logistic Regression": "01_logistic_learning_curve.png", "Random Forest": "02_random_forest_learning_curve.png"}
 
     for ax_cmp, (name, model) in zip(axes_cmp, models.items()):
-        print(f"Computing 5-size learning curve for {name}...", flush=True)
-        curve = compute_learning_curves(model, X, y, scoring="roc_auc")
+        print(f"Computing 5-size learning curve for {name} (560 train rows)...", flush=True)
+        curve = compute_learning_curves(model, X_train_lc, y_train_lc, scoring="roc_auc")
 
         fig_s, ax_s = plt.subplots(figsize=(6.5, 4.5))
         plot_single_learning_curve(ax_s, curve, title=f"{name} Learning Curve (ROC-AUC)")
@@ -300,7 +300,8 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     plt.legend(loc="lower right", fontsize=8.5); plt.grid(True, axis="x", linestyle=":", alpha=0.5)
     savefig("04_feature_importance.png")
 
-    best_model = build_models()["Logistic Regression"].fit(X, y)
+    X_all, y_all = df[FEATURES], df[TARGET]
+    best_model = build_models()["Logistic Regression"].fit(X_all, y_all)
     model_path = OUT / "best_scorecard_model.joblib"
     joblib.dump(best_model, model_path)
     recommendation = "Roll out Logistic Regression: converges to Good Fit at 60%-100% training size and outperforms Random Forest on hold-out ROC-AUC without overfitting."

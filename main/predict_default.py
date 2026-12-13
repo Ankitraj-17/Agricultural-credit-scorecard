@@ -7,7 +7,7 @@ import joblib
 import pandas as pd
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "outputs" / "best_scorecard_model.joblib"
 
 
@@ -33,7 +33,7 @@ def main() -> None:
     model = joblib.load(MODEL)
     prob_default = float(model.predict_proba(row)[0, 1])
     pred_flag = int(model.predict(row)[0])
-    risk_label = "HIGH RISK (Default Likely)" if pred_flag == 1 else "LOW RISK (Approve)"
+    risk_label = "HIGH RISK — Manual Review / Reject" if pred_flag == 1 else "Predicted Low Risk — Further Review Recommended"
 
     print(f"Predicted default probability: {prob_default:.1%}")
     print(f"Scorecard decision: {risk_label}")
