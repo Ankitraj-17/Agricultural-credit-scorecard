@@ -28,7 +28,7 @@ st.set_page_config(
 PROJECT_DIR = Path(__file__).resolve().parent
 DATA_PATH = PROJECT_DIR / "data" / "farm_loans.csv"
 MODEL_PATH = PROJECT_DIR / "outputs" / "best_scorecard_model.joblib"
-LC_CSV_PATH = PROJECT_DIR / "outputs" / "learning_curve_results.csv"
+LC_CSV_PATH = PROJECT_DIR / "outputs" / "learning_curve_all_metrics.csv"
 CHARTS_DIR = PROJECT_DIR / "outputs" / "charts"
 
 
@@ -39,21 +39,23 @@ def load_data() -> pd.DataFrame:
 
 @st.cache_data(max_entries=3)
 def get_learning_curves(scoring: str):
-    # Use precomputed ROC-AUC results when available to keep Streamlit Cloud RAM/CPU minimal
-    if scoring == "roc_auc" and LC_CSV_PATH.exists():
+    # Use precomputed results for instant switching and minimal Streamlit Cloud RAM/CPU
+    if LC_CSV_PATH.exists():
         lc_df = pd.read_csv(LC_CSV_PATH)
-        curves = {}
-        for name in ["Logistic Regression", "Random Forest"]:
-            sub = lc_df[lc_df["model"] == name].sort_values("train_fraction")
-            curves[name] = {
-                "train_fractions": sub["train_fraction"].to_numpy(dtype=float),
-                "train_sizes_abs": sub["train_size"].to_numpy(dtype=int),
-                "train_mean": sub["train_roc_auc_mean"].to_numpy(dtype=float),
-                "train_std": sub["train_roc_auc_std"].to_numpy(dtype=float),
-                "val_mean": sub["val_roc_auc_mean"].to_numpy(dtype=float),
-                "val_std": sub["val_roc_auc_std"].to_numpy(dtype=float),
-            }
-        return curves
+        sub_metric = lc_df[lc_df["scoring"] == scoring]
+        if not sub_metric.empty:
+            curves = {}
+            for name in ["Logistic Regression", "Random Forest"]:
+                sub = sub_metric[sub_metric["model"] == name].sort_values("train_fraction")
+                curves[name] = {
+                    "train_fractions": sub["train_fraction"].to_numpy(dtype=float),
+                    "train_sizes_abs": sub["train_size"].to_numpy(dtype=int),
+                    "train_mean": sub["train_mean"].to_numpy(dtype=float),
+                    "train_std": sub["train_std"].to_numpy(dtype=float),
+                    "val_mean": sub["val_mean"].to_numpy(dtype=float),
+                    "val_std": sub["val_std"].to_numpy(dtype=float),
+                }
+            return curves
 
     df = load_data()
     X, y = df[FEATURES], df[TARGET]
