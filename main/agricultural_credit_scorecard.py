@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Case Study No. 152: Agricultural Credit Scorecard — Learning Curve Pipeline."""
 from __future__ import annotations
 
