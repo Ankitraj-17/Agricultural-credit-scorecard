@@ -1,5 +1,6 @@
 """Agricultural Credit Scorecard — Clean Centered Streamlit App."""
 
+import gc
 import io
 from pathlib import Path
 
@@ -130,7 +131,7 @@ def main() -> None:
         ylabel = {"roc_auc": "ROC-AUC", "accuracy": "Accuracy", "f1": "F1 Score"}[scoring_metric]
 
         plt.style.use("dark_background")
-        fig, axes = plt.subplots(1, 2, figsize=(13, 4.3), sharey=True)
+        fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), dpi=100, sharey=True)
         fig.patch.set_facecolor("#0E1117")
         for ax, (model_name, curve_data) in zip(axes, curves.items()):
             ax.set_facecolor("#0E1117")
@@ -146,6 +147,7 @@ def main() -> None:
         fig.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
+        gc.collect()
 
         d1, d2 = st.columns(2)
         for col, model_name in zip([d1, d2], ["Logistic Regression", "Random Forest"]):
