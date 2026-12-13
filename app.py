@@ -28,15 +28,33 @@ st.set_page_config(
 PROJECT_DIR = Path(__file__).resolve().parent
 DATA_PATH = PROJECT_DIR / "data" / "farm_loans.csv"
 MODEL_PATH = PROJECT_DIR / "outputs" / "best_scorecard_model.joblib"
+LC_CSV_PATH = PROJECT_DIR / "outputs" / "learning_curve_results.csv"
+CHARTS_DIR = PROJECT_DIR / "outputs" / "charts"
 
 
-@st.cache_data
+@st.cache_data(max_entries=2)
 def load_data() -> pd.DataFrame:
     return pd.read_csv(DATA_PATH)
 
 
-@st.cache_data
+@st.cache_data(max_entries=3)
 def get_learning_curves(scoring: str):
+    # Use precomputed ROC-AUC results when available to keep Streamlit Cloud RAM/CPU minimal
+    if scoring == "roc_auc" and LC_CSV_PATH.exists():
+        lc_df = pd.read_csv(LC_CSV_PATH)
+        curves = {}
+        for name in ["Logistic Regression", "Random Forest"]:
+            sub = lc_df[lc_df["model"] == name].sort_values("train_fraction")
+            curves[name] = {
+                "train_fractions": sub["train_fraction"].to_numpy(dtype=float),
+                "train_sizes_abs": sub["train_size"].to_numpy(dtype=int),
+                "train_mean": sub["train_roc_auc_mean"].to_numpy(dtype=float),
+                "train_std": sub["train_roc_auc_std"].to_numpy(dtype=float),
+                "val_mean": sub["val_roc_auc_mean"].to_numpy(dtype=float),
+                "val_std": sub["val_roc_auc_std"].to_numpy(dtype=float),
+            }
+        return curves
+
     df = load_data()
     X, y = df[FEATURES], df[TARGET]
     models = build_models(random_state=42)
@@ -210,7 +228,32 @@ def main() -> None:
     else:
         st.info(f"Low Risk — {prob_default:.1%} chance of default (Safe to approve)")
 
-    # --- 3. Optional Extras (Rollout Summary & Batch Scoring) ---
+    # --- 3. Saved Evaluation Charts (outputs/charts) ---
+    st.write("")
+    with st.container(border=True):
+        st.subheader("Model Evaluation Charts")
+        st.caption("Pre-generated evaluation charts from outputs/charts/.")
+        roc_img = CHARTS_DIR / "05_roc_curve_comparison.png"
+        fi_img = CHARTS_DIR / "04_feature_importance.png"
+        c_left, c_right = st.columns(2)
+        if roc_img.exists():
+            c_left.image(str(roc_img), caption="Hold-Out ROC Curve Comparison (140 Unseen Loans)", width="stretch")
+        if fi_img.exists():
+            c_right.image(str(fi_img), caption="Feature Importance — What Drives Farm Loan Default?", width="stretch")
+
+        with st.expander("View Individual Saved Learning Curve Charts"):
+            lc1, lc2 = st.columns(2)
+            p1 = CHARTS_DIR / "01_logistic_learning_curve.png"
+            p2 = CHARTS_DIR / "02_random_forest_learning_curve.png"
+            p3 = CHARTS_DIR / "03_model_learning_curve_comparison.png"
+            if p1.exists():
+                lc1.image(str(p1), caption="Logistic Regression Learning Curve", width="stretch")
+            if p2.exists():
+                lc2.image(str(p2), caption="Random Forest Learning Curve", width="stretch")
+            if p3.exists():
+                st.image(str(p3), caption="Side-by-Side Learning Curve Comparison", width="stretch")
+
+    # --- 4. Optional Extras (Rollout Summary & Batch Scoring) ---
     with st.expander("Batch CSV scoring & rollout summary"):
         st.markdown(
             "**Rollout Recommendation:** Use **Logistic Regression** (simpler regularized model). "

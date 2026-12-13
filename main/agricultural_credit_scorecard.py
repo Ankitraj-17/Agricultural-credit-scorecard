@@ -139,7 +139,7 @@ def compute_learning_curves(
     """Compute 5-size stratified cross-validated learning curves."""
     cv = StratifiedKFold(n_splits=cv_splits, shuffle=True, random_state=random_state)
     lc_result = learning_curve(
-        estimator, X, y, train_sizes=train_fractions, cv=cv, scoring=scoring, n_jobs=-1, return_times=False
+        estimator, X, y, train_sizes=train_fractions, cv=cv, scoring=scoring, n_jobs=1, return_times=False
     )
     sizes_abs, train_scores, val_scores = lc_result[0], lc_result[1], lc_result[2]
     return {
