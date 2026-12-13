@@ -9,11 +9,11 @@ Before expanding the rural bank's farm loan scorecard to additional branches, we
 It achieves a higher hold-out **ROC-AUC of 0.735** (vs. **0.694** for Random Forest) and **86.4% test accuracy**, while maintaining a tight generalization gap as training data grows.
 
 ## 2. Learning Curve Findings (ROC-AUC)
-- **Logistic Regression:** At small sample sizes (`20%–40%`, `112–224` loans), the train–validation gap is `0.060–0.082` (mild overfitting). Once training reaches **`60%–100%` (`336–560` loans)**, the training (`0.763`) and validation (`0.738`) curves converge closely (`gap = 0.025`), indicating a **Good Fit**.
-- **Random Forest:** Across all five training fractions, training ROC-AUC remains saturated at `0.999–1.000` while validation ROC-AUC plateaus at `0.639–0.671`, leaving a persistent **`0.329–0.360` generalization gap** (**Overfitting**). The dataset is too small and noisy for an unconstrained tree ensemble.
+- **Logistic Regression:** At the smallest sample size (`20%`, `89` loans per fold), the train–validation gap is `0.066` (mild overfitting). Once training reaches **`40%–100%` (`179–448` loans per fold)**, the training (`0.765`) and validation (`0.761`) curves converge closely (`gap = 0.005` at 100%), indicating a **Good Fit**.
+- **Random Forest:** Across all five training fractions, training ROC-AUC remains saturated at `0.999` while validation ROC-AUC plateaus at `0.666–0.696`, leaving a persistent **`0.303–0.332` generalization gap** (**Overfitting**). The dataset is too small and noisy for an unconstrained tree ensemble.
 
 ## 3. Answer to the Bank's Core Question
-The bank needs a **simpler, regularized model (Logistic Regression)** rather than a complex non-linear ensemble at this data scale. Adding more rows of the *same* four features yields diminishing returns once ~340+ loans are available, because Logistic Regression's validation curve has already stabilized near `0.738`.
+The bank needs a **simpler, regularized model (Logistic Regression)** rather than a complex non-linear ensemble at this data scale. Adding more rows of the *same* four features yields diminishing returns once 40%–80% of the training data is available, because Logistic Regression's validation curve has already stabilized near `0.75–0.76`.
 
 ## 4. What Additional Data Would Help Most
 To push validation ROC-AUC beyond ~0.74 in future iterations, the bank should collect **higher-signal features** rather than only more rows:

@@ -27,12 +27,12 @@ This project:
 
 | Model | ROC-AUC | Accuracy | Precision | Recall | F1 Score | Generalization Behavior |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Logistic Regression** *(Recommended)* | **0.735** | **86.4%** | **0.600** | **0.150** | **0.240** | Converges cleanly at `60%–100%` data (`gap = 0.025`, **Good Fit**) |
+| **Logistic Regression** *(Recommended)* | **0.735** | **86.4%** | **0.600** | **0.150** | **0.240** | Converges cleanly at `40%–100%` data (`gap = 0.005` at 100%, **Good Fit**) |
 | **Random Forest** | 0.694 | 85.0% | 0.400 | 0.100 | 0.160 | Training score saturated at `0.999–1.000`, persistent `0.33–0.36` gap (**Overfitting**) |
 
 ### Rollout Decision
 - **Recommended Model:** Roll out **Logistic Regression** (`outputs/best_scorecard_model.joblib`). At this sample size (`700` loans), a regularized linear model generalizes reliably and outperforms an unconstrained tree ensemble.
-- **Does More Data Help?** Adding more rows of the *same* 4 features yields diminishing returns beyond ~340 loans because Logistic Regression's validation curve stabilizes near `0.738`.
+- **Does More Data Help?** Adding more rows of the *same* 4 features yields diminishing returns beyond ~179–358 loans per fold because Logistic Regression's validation curve stabilizes near `0.75–0.76`.
 - **What Additional Data Would Help Most?**
   1. **Multi-season crop yield & local weather shock history** (captures regional covariate risk).
   2. **Irrigation access & soil quality** (reduces sensitivity to rainfall variability).

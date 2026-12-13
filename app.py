@@ -158,7 +158,7 @@ def main() -> None:
                 st.write(f"**Diagnosis:** **{diagnosis}** — {justification}")
 
         st.info(
-            "**Rollout Decision:** Roll out **Logistic Regression** (reaches Good Fit at 60%+ data with a 0.025 gap). "
+            "**Rollout Decision:** Roll out **Logistic Regression** (reaches Good Fit from 40%–100% data, `gap = 0.005` at 100%). "
             "**Next Data to Collect:** Multi-season crop yield & weather shocks, irrigation/soil quality, and debt-to-income."
         )
 
@@ -255,7 +255,7 @@ def main() -> None:
     with st.expander("Batch CSV scoring & rollout summary"):
         st.markdown(
             "**Rollout Recommendation:** Use **Logistic Regression** (simpler regularized model). "
-            "It reaches a **Good Fit** once ~336+ loans (60%+) are available, while Random Forest overfits. "
+            "It reaches a **Good Fit** once 40%+ of the training data (~179+ loans per fold) is available (`gap = 0.005` at 100%), while Random Forest overfits at every size. "
             "Additional data that would help most: **crop yield/weather shocks**, **irrigation/soil quality**, and **debt-to-income ratio**."
         )
         batch_file = st.file_uploader("Upload CSV of farm loans to score", type=["csv"])

@@ -304,7 +304,7 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     best_model = build_models()["Logistic Regression"].fit(X_all, y_all)
     model_path = OUT / "best_scorecard_model.joblib"
     joblib.dump(best_model, model_path)
-    recommendation = "Roll out Logistic Regression: converges to Good Fit at 60%-100% training size and outperforms Random Forest on hold-out ROC-AUC without overfitting."
+    recommendation = "Roll out Logistic Regression: converges to Good Fit from 40%-100% training size (gap = 0.005 at 100%) and outperforms Random Forest on hold-out ROC-AUC without overfitting."
     (OUT / "run_summary.json").write_text(
         json.dumps({"recommended_model": "Logistic Regression", "model_file": str(model_path.relative_to(ROOT)), "holdout_metrics": metric_rows, "recommendation": recommendation}, indent=2),
         encoding="utf-8",
@@ -441,7 +441,7 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     )
 
     print(f"\n{CYAN}[5] Key Takeaways (Easy to Explain){RESET}")
-    print(f"  {GREEN}• Rollout:{RESET}   Use Logistic Regression — Good Fit from 60%+ data (gap = 0.025).")
+    print(f"  {GREEN}• Rollout:{RESET}   Use Logistic Regression — Good Fit from 40%+ data (gap = 0.005 at 100%).")
     print(f"  {YELLOW}• Avoid RF:{RESET}  Random Forest overfits at every size (Train ~1.00 vs Val ~0.64).")
     print(f"  {CYAN}• Next Data:{RESET} Collect crop yield/weather shocks, irrigation & debt-to-income.")
     print(f"{DIM}{'═' * 66}{RESET}\n")
