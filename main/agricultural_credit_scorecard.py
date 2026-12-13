@@ -370,7 +370,7 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     ]
     print_table(
         "[1] Model Accuracy on Unseen Test Loans (20% Split)",
-        ["Model", "ROC-AUC", "Acc", "Prec", "Rec", "F1"],
+        ["Model", "ROC-AUC", "Accuracy", "Precision", "Recall", "F1 Score"],
         t1_rows,
         ["l", "r", "r", "r", "r", "r"],
     )
@@ -378,7 +378,7 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     # Table 2: Learning Curves
     t2_rows = [
         [
-            "Logistic" if r["model"] == "Logistic Regression" else "RandForest",
+            r["model"],
             f"{int(r['train_fraction'] * 100)}%",
             f"{int(r['train_size'])}",
             f"{r['train_roc_auc_mean']:.3f}",
@@ -390,7 +390,7 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     ]
     print_table(
         "[2] Learning Curve Check (Does More Data Help?)",
-        ["Model", "Data", "Loans", "Train", "Val", "Gap", "Fit Status"],
+        ["Model", "Data", "Loans", "Training", "Validation", "Gap", "Fit Status"],
         t2_rows,
         ["l", "r", "r", "r", "r", "r", "l"],
     )
