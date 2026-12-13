@@ -19,5 +19,5 @@
       "f1": 0.16
     }
   ],
-  "recommendation": "Roll out Logistic Regression: converges to Good Fit at 60%-100% training size and outperforms Random Forest on hold-out ROC-AUC without overfitting."
+  "recommendation": "Roll out Logistic Regression: converges to Good Fit from 40%-100% training size (gap = 0.005 at 100%) and outperforms Random Forest on hold-out ROC-AUC without overfitting."
 }

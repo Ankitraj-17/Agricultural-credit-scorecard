@@ -5,8 +5,8 @@
 ## 1. Executive Summary & Rollout Decision
 Before expanding the rural bank's farm loan scorecard to additional branches, we evaluated two candidate models—**Logistic Regression** (standardized) and **Random Forest**—on a reproducible synthetic dataset of **700 farm loans** (`seed=42`, default rate `14.14%`) using 5-fold stratified `learning_curve` analysis across five training sizes (`112` to `560` loans).
 
-**Recommendation: Roll out the Logistic Regression scorecard (`scorecard_model.joblib`).**  
-It achieves a higher hold-out **ROC-AUC of 0.735** (vs. **0.694** for Random Forest) and **86.4% test accuracy**, while maintaining a tight generalization gap as training data grows.
+**Recommendation: Prefer the Logistic Regression scorecard (`outputs/best_scorecard_model.joblib`) as a prototype baseline, subject to further improvement and real-world validation before live branch deployment.**  
+It achieves a higher hold-out **ROC-AUC of 0.735** (vs. **0.694** for Random Forest) and **86.43% test accuracy**, while maintaining a tight generalization gap (`0.0047`, ~`0.005` at 100%). However, its **recall on defaults is low (15%, F1 = 24%)**, meaning it misses many actual default cases at the default `0.50` threshold; threshold tuning, class weighting, richer features, and shadow-mode validation on real branch data are needed before production lending.
 
 ## 2. Learning Curve Findings (ROC-AUC)
 - **Logistic Regression:** At the smallest sample size (`20%`, `89` loans per fold), the train–validation gap is `0.066` (mild overfitting). Once training reaches **`40%–100%` (`179–448` loans per fold)**, the training (`0.765`) and validation (`0.761`) curves converge closely (`gap = 0.005` at 100%), indicating a **Good Fit**.

@@ -158,8 +158,9 @@ def main() -> None:
                 st.write(f"**Diagnosis:** **{diagnosis}** — {justification}")
 
         st.info(
-            "**Rollout Decision:** Roll out **Logistic Regression** (reaches Good Fit from 40%–100% data, `gap = 0.005` at 100%). "
-            "**Next Data to Collect:** Multi-season crop yield & weather shocks, irrigation/soil quality, and debt-to-income."
+            "**Rollout Decision:** Prefer **Logistic Regression** (reaches Good Fit from 40%–100% data, `gap = 0.005` at 100%; "
+            "Random Forest overfits at every size). **Prototype Limitation:** Test recall on defaults is **15%** (F1 = **24%**, Accuracy = **86.43%**), "
+            "so threshold tuning, richer features (crop yield/weather shocks, irrigation/soil quality, debt-to-income), and real-world validation are needed before live lending."
         )
 
     # --- 2. Farm Loan Risk Predictor ---
