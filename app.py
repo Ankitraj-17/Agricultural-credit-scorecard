@@ -75,9 +75,14 @@ def main() -> None:
         "the rural bank needs more data or a simpler model."
     )
 
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Dataset", "700 Farm Loans", "14.1% default rate", delta_color="off")
+    k2.metric("Recommended Model", "Logistic Regression", "0.735 Test ROC-AUC", delta_color="off")
+    k3.metric("Test Accuracy", "86.4%", "140 unseen loans", delta_color="off")
+
     # --- 1. Case Study 152: Learning Curve Explorer (Front & Center) ---
     with st.container(border=True):
-        st.subheader("Learning Curve Explorer")
+        st.subheader("Model Comparison & Fit Diagnosis")
         st.caption(
             "Adjust the training fraction to see whether Logistic Regression or Random Forest "
             "is underfitting, overfitting, or a good fit."
@@ -131,6 +136,12 @@ def main() -> None:
             diagnosis, justification = diagnose_fit(tr_mean, va_mean, low_score_threshold=low_thresh)
             with col:
                 st.markdown(f"**{model_name}** (`Train {tr_mean:.3f}` | `Val {va_mean:.3f}`)")
+                if diagnosis == "Good Fit":
+                    st.success(f"**{diagnosis}**")
+                elif diagnosis == "Overfitting":
+                    st.warning(f"**{diagnosis}**")
+                else:
+                    st.error(f"**{diagnosis}**")
                 st.write(f"**Diagnosis:** **{diagnosis}** — {justification}")
 
         st.info(
