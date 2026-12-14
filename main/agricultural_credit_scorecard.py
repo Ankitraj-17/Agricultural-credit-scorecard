@@ -441,7 +441,7 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
 
     print(f"\n{CYAN}[5] Key Takeaways (Easy to Explain){RESET}")
     print(f"  {GREEN}• Rollout:{RESET}   Use Logistic Regression — Good Fit from 40%+ data (gap = 0.005 at 100%).")
-    print(f"  {YELLOW}• Avoid RF:{RESET}  Random Forest overfits at every size (Train ~1.00 vs Val ~0.64).")
+    print(f"  {YELLOW}• Avoid RF:{RESET}  Random Forest overfits at every size (Train 0.999 vs Val 0.684).")
     print(f"  {CYAN}• Next Data:{RESET} Collect crop yield/weather shocks, irrigation & debt-to-income.")
     print(f"{DIM}{'═' * 66}{RESET}\n")
 
