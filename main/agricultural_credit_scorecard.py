@@ -219,7 +219,7 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     iqr_df.to_csv(OUT / "iqr_outlier_flags.csv", index=False)
 
     # 2. Compute and plot 5-size learning curves on the 560 training rows only (keep 140 test rows untouched)
-    X_train_lc, y_train_lc = train_df[FEATURES], train_df[TARGET]
+    X_train, y_train = train_df[FEATURES], train_df[TARGET]
     models = build_models()
     lc_rows = []
     fig_cmp, axes_cmp = plt.subplots(1, 2, figsize=(13, 5), sharey=True)
@@ -227,7 +227,7 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
 
     for ax_cmp, (name, model) in zip(axes_cmp, models.items()):
         print(f"Computing 5-size learning curve for {name} (560 train rows)...", flush=True)
-        curve = compute_learning_curves(model, X_train_lc, y_train_lc, scoring="roc_auc")
+        curve = compute_learning_curves(model, X_train, y_train, scoring="roc_auc")
 
         fig_s, ax_s = plt.subplots(figsize=(6.5, 4.5))
         plot_single_learning_curve(ax_s, curve, title=f"{name} Learning Curve (ROC-AUC)")
@@ -253,7 +253,6 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     lc_df.to_csv(OUT / "learning_curve_results.csv", index=False)
 
     # 3. Train and evaluate both models on the untouched 20% hold-out split
-    X_train, y_train = train_df[FEATURES], train_df[TARGET]
     X_test, y_test = test_df[FEATURES], test_df[TARGET]
     metric_rows, val_preds = [], test_df.copy()
     plt.figure(figsize=(6.5, 5))
