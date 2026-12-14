@@ -45,6 +45,7 @@ def savefig(name: str) -> None:
 def generate_farm_loans(n_samples: int = N_SAMPLES, seed: int = RANDOM_STATE) -> pd.DataFrame:
     """Generate a reproducible synthetic dataset of 700 farm loans."""
     rng = np.random.default_rng(seed)
+    # Simulate realistic agricultural borrower features within domain bounds
     land_area = np.round(np.clip(rng.lognormal(mean=1.4, sigma=0.65, size=n_samples), 0.5, 25.0), 2)
     rainfall_index = np.round(np.clip(rng.normal(loc=78.0, scale=18.0, size=n_samples), 20.0, 120.0), 1)
     crop_diversity = rng.choice([1, 2, 3, 4, 5, 6], size=n_samples, p=[0.22, 0.28, 0.24, 0.14, 0.08, 0.04])
@@ -57,6 +58,7 @@ def generate_farm_loans(n_samples: int = N_SAMPLES, seed: int = RANDOM_STATE) ->
         + 0.85 * drought_risk + 0.70 * drought_risk * (crop_diversity <= 2)
         + rng.normal(0.0, 0.55, size=n_samples)
     )
+    # Convert log-odds to probability via sigmoid and sample binary default_flag (0=Repaid, 1=Default)
     default_flag = rng.binomial(n=1, p=1.0 / (1.0 + np.exp(-logit)))
     return pd.DataFrame({
         "land_area": land_area,
@@ -108,18 +110,21 @@ def diagnose_fit(
 ) -> tuple[str, str]:
     """Classify model fit into Overfitting, Underfitting, or Good Fit with plain-English justification."""
     gap = train_score - val_score
+    # High training score with a large drop on validation -> memorizing noise (Overfitting)
     if gap > gap_threshold and train_score >= low_score_threshold:
         return (
             "Overfitting",
             f"Scores {train_score:.3f} on training loans vs {val_score:.3f} on new loans (gap {gap:.3f}). "
             "Memorizing noise; use a simpler model or more data.",
         )
+    # Both training and validation scores are weak -> model cannot capture patterns (Underfitting)
     if train_score < low_score_threshold and val_score < low_score_threshold:
         return (
             "Underfitting",
             f"Both training ({train_score:.3f}) and validation ({val_score:.3f}) scores are below "
             f"{low_score_threshold:.2f}. Needs richer features or a stronger model.",
         )
+    # Training and validation converge closely at a strong score -> generalizes well (Good Fit)
     return (
         "Good Fit",
         f"Training ({train_score:.3f}) and validation ({val_score:.3f}) scores are close "
@@ -137,7 +142,9 @@ def compute_learning_curves(
     random_state: int = RANDOM_STATE,
 ) -> dict[str, np.ndarray]:
     """Compute 5-size stratified cross-validated learning curves."""
+    # StratifiedKFold preserves the 14.14% default rate in every fold
     cv = StratifiedKFold(n_splits=cv_splits, shuffle=True, random_state=random_state)
+    # n_jobs=1 keeps memory usage low and stable across local and cloud environments
     lc_result = learning_curve(
         estimator, X, y, train_sizes=train_fractions, cv=cv, scoring=scoring, n_jobs=1, return_times=False
     )
@@ -160,11 +167,13 @@ def plot_single_learning_curve(
     tr_m, tr_s = curve_data["train_mean"], curve_data["train_std"]
     va_m, va_s = curve_data["val_mean"], curve_data["val_std"]
 
+    # Plot mean curves with shaded +/-1 standard deviation bands
     ax.plot(sizes, tr_m, "o-", color="#1f77b4", label="Training score")
     ax.fill_between(sizes, tr_m - tr_s, tr_m + tr_s, alpha=0.15, color="#1f77b4")
     ax.plot(sizes, va_m, "s-", color="#d62728", label="Cross-validation score")
     ax.fill_between(sizes, va_m - va_s, va_m + va_s, alpha=0.15, color="#d62728")
 
+    # Optional vertical marker for the Streamlit training-fraction slider
     if highlight_idx is not None and 0 <= highlight_idx < len(sizes):
         x_sel = sizes[highlight_idx]
         ax.axvline(x_sel, color="#2ca02c", linestyle="--", linewidth=1.3, label=f"Selected size ({x_sel})")
@@ -299,6 +308,7 @@ def main(data_path: Path = DATA / "farm_loans.csv", regenerate: bool = False) ->
     plt.legend(loc="lower right", fontsize=8.5); plt.grid(True, axis="x", linestyle=":", alpha=0.5)
     savefig("04_feature_importance.png")
 
+    # Refit the winning Logistic Regression pipeline on all 700 loans and save for deployment
     X_all, y_all = df[FEATURES], df[TARGET]
     best_model = build_models()["Logistic Regression"].fit(X_all, y_all)
     model_path = OUT / "best_scorecard_model.joblib"
